@@ -1583,6 +1583,8 @@
         showToast(res.message);
         closeModal('modalGuru');
         await refreshCurrentSession(true);
+      } catch (err) {
+        showToast(err.message, 'error');
       } finally {
         setLoading(false);
       }
@@ -1993,6 +1995,8 @@
         } else {
           showToast(res.message || 'URL Spreadsheet tidak tersedia.', 'error');
         }
+      } catch (err) {
+        showToast(err.message, 'error');
       } finally {
         setLoading(false);
       }
