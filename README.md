@@ -1,1 +1,1 @@
-# iq-informasi-qurani
+# IQ
