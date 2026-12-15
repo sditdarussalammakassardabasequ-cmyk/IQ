@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>IQ - Informasi Qurani | SDIT Darussalam Makassar</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+          },
+          colors: {
+            islamic: {
+              50: '#eef7f3',
+              100: '#d5ece1',
+              200: '#add8c5',
+              500: '#198754',
+              600: '#146C43',
+              700: '#0B4F32',
+              800: '#083c26',
+              900: '#05291a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .scrollbar-thin::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .dark .scrollbar-thin::-webkit-scrollbar-thumb {
+      background: #475569;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors">
+
+  <!-- Toast Notification -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-[9999] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-3 sm:px-0"></div>
+
+  <!-- Top Navbar -->
+  <header class="sticky top-0 z-40 bg-islamic-700 text-white shadow-md border-b border-islamic-800">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div id="navLogoBox" class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center overflow-hidden shrink-0 border border-white/25">
+          <i data-lucide="book-open" class="w-5 h-5 text-white"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold text-sm sm:text-base tracking-tight truncate">IQ - Informasi Qurani</span>
+            <span id="badgeTahunAjaran" class="hidden md:inline-block text-[11px] bg-white/15 px-2 py-0.5 rounded-full font-medium">2026/2027</span>
+          </div>
+          <p id="navInstansi" class="text-[11px] sm:text-xs text-islamic-100 truncate">SDIT Darussalam Makassar</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="btnRefreshData" onclick="refreshCurrentSession()" title="Segarkan Data" class="hidden p-2 rounded-lg bg-white/10 hover:bg-white/20 transition text-white">
+          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+        </button>
+        <button onclick="toggleDarkMode()" title="Mode Gelap / Terang" class="p-2 rounded-lg bg-white/10 hover:bg-white/20 transition text-white">
+          <i id="iconTheme" data-lucide="moon" class="w-4 h-4"></i>
+        </button>
+        <button id="btnLogout" onclick="logoutUser()" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          <span>Keluar</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 py-5 sm:py-7">
+
+    <!-- ==================== VIEW 1: PUBLIC & LOGIN ==================== -->
+    <section id="viewPublicLogin" class="space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Pencarian Publik Murid (Kiri / Atas) -->
+        <div class="lg:col-span-6 bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-4 sm:p-6 space-y-4">
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-xl bg-islamic-100 dark:bg-islamic-900/60 text-islamic-700 dark:text-islamic-300 flex items-center justify-center">
+              <i data-lucide="search" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h2 class="font-bold text-base sm:text-lg text-slate-900 dark:text-white">Cek Progres Qurani Murid</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Cari berdasarkan ID Murid, NISN, atau Nama lengkap</p>
+            </div>
+          </div>
+
+          <form onsubmit="handlePublicSearch(event)" class="flex flex-col sm:flex-row gap-2">
+            <input id="publicSearchInput" type="text" required placeholder="Contoh: 240001 atau Ahmad Fauzan"
+              class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-islamic-600" />
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-islamic-700 hover:bg-islamic-800 text-white text-sm font-semibold flex items-center justify-center gap-1.5 transition shrink-0">
+              <i data-lucide="search" class="w-4 h-4"></i>
+              <span>Cari</span>
+            </button>
+          </form>
+
+          <div id="publicSearchResult" class="space-y-2.5 pt-1">
+            <div class="text-xs text-slate-400 dark:text-slate-500 bg-slate-50 dark:bg-slate-800/60 border border-dashed border-slate-200 dark:border-slate-700 rounded-xl p-4 text-center">
+              Hasil pencarian publik akan tampil di sini.
+            </div>
+          </div>
+        </div>
+
+        <!-- Login Multi-Peran (Kanan / Bawah) -->
+        <div class="lg:col-span-6 bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-4 sm:p-6 space-y-4">
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-xl bg-islamic-100 dark:bg-islamic-900/60 text-islamic-700 dark:text-islamic-300 flex items-center justify-center">
+              <i data-lucide="shield-check" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h2 class="font-bold text-base sm:text-lg text-slate-900 dark:text-white">Masuk Aplikasi IQ</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Pilih peran: Admin, Guru Qurani, atau Wali Murid</p>
+            </div>
+          </div>
+
+          <!-- Role Tabs -->
+          <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
+            <button type="button" id="roleTab-admin" onclick="selectLoginRole('admin')" class="role-tab py-2 px-2 rounded-lg text-xs font-bold bg-islamic-700 text-white transition">Admin</button>
+            <button type="button" id="roleTab-guru" onclick="selectLoginRole('guru')" class="role-tab py-2 px-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700/60 transition">Guru Qurani</button>
+            <button type="button" id="roleTab-wali" onclick="selectLoginRole('wali')" class="role-tab py-2 px-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700/60 transition">Wali Murid</button>
+          </div>
+
+          <form onsubmit="handleLoginSubmit(event)" class="space-y-3">
+            <div>
+              <label id="loginIdLabel" for="loginIdentifier" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Username Admin</label>
+              <input id="loginIdentifier" type="text" required placeholder="Masukkan username"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-islamic-600" />
+            </div>
+            <div>
+              <label id="loginPassLabel" for="loginPassword" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Password</label>
+              <input id="loginPassword" type="password" required placeholder="Masukkan password"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-islamic-600" />
+            </div>
+            <p id="loginHint" class="text-[11px] text-slate-500 dark:text-slate-400">Gunakan akun Admin yang terdaftar di sheet Admin.</p>
+            <button type="submit" id="btnLoginSubmit" class="w-full py-2.5 px-4 rounded-xl bg-islamic-700 hover:bg-islamic-800 text-white text-sm font-bold flex items-center justify-center gap-2 transition">
+              <i data-lucide="log-in" class="w-4 h-4"></i>
+              <span>Masuk ke Dashboard</span>
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: DASHBOARD (ADMIN / GURU / WALI) ==================== -->
+    <section id="viewDashboard" class="hidden space-y-5">
+
+      <!-- User Banner & Menu Navigation -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <span id="userRoleBadge" class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-islamic-100 text-islamic-800 dark:bg-islamic-900 dark:text-islamic-200">ROLE</span>
+            <h1 id="userDisplayName" class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white mt-1">Pengguna</h1>
+          </div>
+          <div id="statsSummary" class="flex flex-wrap gap-2 text-xs"></div>
+        </div>
+
+        <div id="menuNavBar" class="flex gap-1.5 overflow-x-auto pb-1 scrollbar-thin border-t border-slate-100 dark:border-slate-800 pt-3"></div>
+      </div>
+
+      <!-- TAB: RINGKASAN / PROFIL WALI -->
+      <div id="tab-ringkasan" class="dash-tab hidden space-y-4">
+        <div id="ringkasanContent" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+
+      <!-- TAB: MURID -->
+      <div id="tab-murid" class="dash-tab hidden space-y-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-4">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-base">Data Murid Qurani</h3>
+              <p class="text-xs text-slate-500">Kelola data murid, tingkat jilid, dan guru pembimbing</p>
+            </div>
+            <div id="muridAdminActions" class="flex flex-wrap gap-2">
+              <button onclick="openMuridModal()" class="px-3.5 py-2 rounded-xl bg-islamic-700 hover:bg-islamic-800 text-white text-xs font-semibold flex items-center gap-1.5">
+                <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+                <span>Tambah Murid</span>
+              </button>
+              <button onclick="exportMuridExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5">
+                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+                <span>Export Excel</span>
+              </button>
+              <button onclick="exportMuridPDF()" class="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5">
+                <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                <span>Export PDF</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="muridSearchInput" oninput="renderMuridTable()" type="text" placeholder="Cari ID, Nama, NISN, Kelas, atau Guru..."
+              class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm" />
+            <select id="muridJilidFilter" onchange="renderMuridTable()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm">
+              <option value="">Semua Tingkatan</option>
+            </select>
+          </div>
+
+          <div class="overflow-x-auto scrollbar-thin">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700">
+                  <th class="py-2.5 px-3">ID</th>
+                  <th class="py-2.5 px-3">Nama</th>
+                  <th class="py-2.5 px-3">Kelas</th>
+                  <th class="py-2.5 px-3">Qurani</th>
+                  <th class="py-2.5 px-3">Guru Qurani</th>
+                  <th class="py-2.5 px-3">Status</th>
+                  <th id="thMuridAksi" class="py-2.5 px-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="muridTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: GURU QURANI -->
+      <div id="tab-guru" class="dash-tab hidden space-y-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-base">Data Guru Qurani</h3>
+              <p class="text-xs text-slate-500">Daftar ustadz/ustadzah pembimbing halaqah/majelis</p>
+            </div>
+            <button onclick="openGuruModal()" class="px-3.5 py-2 rounded-xl bg-islamic-700 hover:bg-islamic-800 text-white text-xs font-semibold flex items-center gap-1.5 self-start sm:self-auto">
+              <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+              <span>Tambah Guru</span>
+            </button>
+          </div>
+
+          <div class="overflow-x-auto scrollbar-thin">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700">
+                  <th class="py-2.5 px-3">ID Guru</th>
+                  <th class="py-2.5 px-3">Nama</th>
+                  <th class="py-2.5 px-3">Majelis</th>
+                  <th class="py-2.5 px-3">No. WA</th>
+                  <th class="py-2.5 px-3">Syahadah</th>
+                  <th class="py-2.5 px-3">Status</th>
+                  <th class="py-2.5 px-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="guruTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: ABSENSI -->
+      <div id="tab-absensi" class="dash-tab hidden space-y-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-4">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-base">Input Absensi Murid</h3>
+              <p class="text-xs text-slate-500">Simpan rekap absensi harian atau bulanan per Guru Qurani</p>
+            </div>
+            <button onclick="submitAbsensiBatch()" class="px-4 py-2 rounded-xl bg-islamic-700 hover:bg-islamic-800 text-white text-xs font-semibold flex items-center gap-1.5 self-start md:self-auto">
+              <i data-lucide="save" class="w-3.5 h-3.5"></i>
+              <span>Simpan Absensi</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-semibold mb-1">Tipe Input</label>
+              <select id="absenTipeInput" onchange="toggleAbsenPeriodeInput()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm">
+                <option value="Bulanan">Bulanan</option>
+                <option value="Harian">Harian</option>
+              </select>
+            </div>
+            <div>
+              <label id="absenPeriodeLabel" class="block text-xs font-semibold mb-1">Bulan (YYYY-MM)</label>
+              <input id="absenPeriodeInput" type="month" value="2026-12" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Guru Qurani</label>
+              <select id="absenGuruSelect" onchange="renderAbsensiInputTable()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm"></select>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto scrollbar-thin">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
+                  <th class="py-2.5 px-3">ID</th>
+                  <th class="py-2.5 px-3">Nama Murid</th>
+                  <th class="py-2.5 px-3 w-20">Hadir</th>
+                  <th class="py-2.5 px-3 w-20">Sakit</th>
+                  <th class="py-2.5 px-3 w-20">Izin</th>
+                  <th class="py-2.5 px-3 w-20">Alpa</th>
+                </tr>
+              </thead>
+              <tbody id="absensiInputBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: EVALUASI -->
+      <div id="tab-evaluasi" class="dash-tab hidden space-y-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-base">Evaluasi / Tes Naik Jilid</h3>
+              <p class="text-xs text-slate-500">Pendaftaran dan penetapan kelulusan kenaikan tingkat Qurani</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="openEvaluasiModal()" class="px-3.5 py-2 rounded-xl bg-islamic-700 hover:bg-islamic-800 text-white text-xs font-semibold flex items-center gap-1.5">
+                <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+                <span>Daftar Tes</span>
+              </button>
+              <button id="btnClearCompletedEval" onclick="handleClearCompletedEvaluasi()" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold flex items-center gap-1.5">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                <span>Bersihkan Selesai</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto scrollbar-thin">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
+                  <th class="py-2.5 px-3">ID Tes</th>
+                  <th class="py-2.5 px-3">Murid</th>
+                  <th class="py-2.5 px-3">Saat Ini</th>
+                  <th class="py-2.5 px-3">Target</th>
+                  <th class="py-2.5 px-3">Guru</th>
+                  <th class="py-2.5 px-3">Status</th>
+                  <th class="py-2.5 px-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="evaluasiTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: RIWAYAT -->
+      <div id="tab-riwayat" class="dash-tab hidden space-y-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-4">
+          <div>
+            <h3 class="font-bold text-base">Riwayat Perubahan Tingkat Qurani</h3>
+            <p class="text-xs text-slate-500">Catatan histori perpindahan jilid / tingkatan Qurani</p>
+          </div>
+          <div class="overflow-x-auto scrollbar-thin">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
+                  <th class="py-2.5 px-3">Waktu</th>
+                  <th class="py-2.5 px-3">ID Murid</th>
+                  <th class="py-2.5 px-3">Nama</th>
+                  <th class="py-2.5 px-3">Dari</th>
+                  <th class="py-2.5 px-3">Menjadi</th>
+                  <th class="py-2.5 px-3">Keterangan</th>
+                  <th class="py-2.5 px-3">Oleh</th>
+                </tr>
+              </thead>
+              <tbody id="riwayatTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: PENGATURAN -->
+      <div id="tab-pengaturan" class="dash-tab hidden space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <!-- Pengaturan Instansi -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-3">
+            <h3 class="font-bold text-base">Identitas Instansi</h3>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Nama Instansi</label>
+              <input id="cfgNamaInstansi" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Tahun Ajaran</label>
+              <input id="cfgTahunAjaran" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Logo Instansi (Gambar Kecil)</label>
+              <input id="cfgLogoFile" type="file" accept="image/*" onchange="handleLogoUpload(event)" class="block w-full text-xs text-slate-500" />
+            </div>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button onclick="saveSettingsForm()" class="px-4 py-2 rounded-xl bg-islamic-700 hover:bg-islamic-800 text-white text-xs font-semibold">Simpan Pengaturan</button>
+              <button onclick="openSpreadsheetLink()" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold">Buka Spreadsheet</button>
+            </div>
+          </div>
+
+          <!-- Tingkatan Jilid Kustom -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-3">
+            <h3 class="font-bold text-base">Tingkatan Jilid / Qurani</h3>
+            <div class="flex gap-2">
+              <input id="newJilidInput" type="text" placeholder="Contoh: Tahsin Dasar"
+                class="flex-1 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+              <button onclick="addJilidItem()" class="px-3.5 py-2 rounded-xl bg-islamic-700 hover:bg-islamic-800 text-white text-xs font-semibold">Tambah</button>
+            </div>
+            <div id="jilidChipList" class="flex flex-wrap gap-2 pt-1"></div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- Modal Murid -->
+  <div id="modalMurid" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-5 space-y-4 border border-slate-200 dark:border-slate-800">
+      <div class="flex items-center justify-between">
+        <h3 id="modalMuridTitle" class="font-bold text-base">Tambah Murid</h3>
+        <button onclick="closeModal('modalMurid')" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form onsubmit="submitMuridForm(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+        <div>
+          <label class="block font-semibold mb-1">ID Murid *</label>
+          <input id="m_ID" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">Nama Lengkap *</label>
+          <input id="m_Nama" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">NISN</label>
+          <input id="m_NISN" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">Kelas</label>
+          <input id="m_Kelas" type="text" placeholder="Contoh: Kelas 4A" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">Tingkat Qurani</label>
+          <select id="m_Qurani" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"></select>
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">Guru Qurani</label>
+          <select id="m_Guru_Qurani" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"></select>
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">Majelis</label>
+          <input id="m_Majelis" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">No. HP Wali</label>
+          <input id="m_No_HP_Wali" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">Jenis Kelamin</label>
+          <select id="m_Jenis_Kelamin" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+            <option value="Laki-laki">Laki-laki</option>
+            <option value="Perempuan">Perempuan</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">Status</label>
+          <select id="m_Status" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+            <option value="Aktif">Aktif</option>
+            <option value="Lulus">Lulus</option>
+            <option value="Pindah">Pindah</option>
+          </select>
+        </div>
+        <div class="sm:col-span-2 flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modalMurid')" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-semibold">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-islamic-700 hover:bg-islamic-800 text-white text-xs font-semibold">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Guru -->
+  <div id="modalGuru" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-5 space-y-4 border border-slate-200 dark:border-slate-800">
+      <div class="flex items-center justify-between">
+        <h3 id="modalGuruTitle" class="font-bold text-base">Tambah Guru Qurani</h3>
+        <button onclick="closeModal('modalGuru')" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form onsubmit="submitGuruForm(event)" class="space-y-3 text-xs sm:text-sm">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold mb-1">ID Guru *</label>
+            <input id="g_ID_Guru" type="text" required placeholder="GQ-003" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Nama Guru *</label>
+            <input id="g_Nama" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold mb-1">Majelis</label>
+            <input id="g_Majelis" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Nomor WA</label>
+            <input id="g_Nomor_WA" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold mb-1">Syahadah</label>
+            <input id="g_Syahadah" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Password</label>
+            <input id="g_Password" type="text" placeholder="Default: guru123" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modalGuru')" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-semibold">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-islamic-700 hover:bg-islamic-800 text-white text-xs font-semibold">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Daftar Evaluasi -->
+  <div id="modalEvaluasi" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-5 space-y-4 border border-slate-200 dark:border-slate-800">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base">Daftar Tes Naik Jilid</h3>
+        <button onclick="closeModal('modalEvaluasi')" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form onsubmit="submitEvaluasiForm(event)" class="space-y-3 text-xs sm:text-sm">
+        <div>
+          <label class="block font-semibold mb-1">Pilih Murid</label>
+          <select id="ev_MuridSelect" onchange="onEvaluasiMuridChange()" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"></select>
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">Tingkat Saat Ini</label>
+          <input id="ev_CurrentJilid" type="text" readonly class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/70" />
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">Target Jilid</label>
+          <select id="ev_TargetJilid" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"></select>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modalEvaluasi')" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-semibold">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-islamic-700 hover:bg-islamic-800 text-white text-xs font-semibold">Daftarkan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // KONFIGURASI URL WEB APP GOOGLE APPS SCRIPT
+    // Ganti URL di bawah dengan Web App URL (/exec) milikmu!
+    // =========================================================================
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyK4LaykT79VjxORWAzUrKnJq1vkKY3dNpm7CfIndmz76w4gofGS1JSz4vTLQyUNccURA/exec';
+
+    const state = {
+      role: 'admin',
+      session: null,
+      config: {
+        Nama_Instansi: 'SDIT Darussalam Makassar',
+        Tahun_Ajaran: '2026/2027',
+        Logo_Base64: '',
+        Tingkatan_Jilid: ['Jilid 1', 'Jilid 2', 'Jilid 3', 'Jilid 4', 'Jilid 5', 'Jilid 6', 'Al-Quran', 'Gharib', 'Tajwid', 'Tahfidz']
+      },
+      data: {
+        murid: [],
+        guru: [],
+        absensi: [],
+        evaluasi: [],
+        riwayat: [],
+        anak: null,
+        profile: null
+      },
+      editingMurid: false,
+      editingGuru: false,
+      uploadedLogoBase64: null
+    };
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const palette = type === 'error'
+        ? 'bg-rose-600 text-white'
+        : 'bg-islamic-700 text-white';
+      el.className = `${palette} px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium pointer-events-auto flex items-center justify-between gap-2`;
+      el.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 3500);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    async function apiCall(action, payload = {}) {
+      if (!SCRIPT_URL || SCRIPT_URL.includes('GANTI_DENGAN_ID_DEPLOYMENT_KAMU')) {
+        throw new Error('SCRIPT_URL di index.html belum diganti dengan URL Web App (/exec) yang asli.');
+      }
+      const res = await fetch(SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action, data: payload })
+      });
+      const text = await res.text();
+      try {
+        return JSON.parse(text);
+      } catch (err) {
+        throw new Error('Respon server bukan JSON valid. Cek pengaturan akses Web App (set ke Anyone).');
+      }
+    }
+
+    function applyConfigToUI() {
+      const cfg = state.config || {};
+      document.getElementById('navInstansi').textContent = cfg.Nama_Instansi || 'SDIT Darussalam Makassar';
+      document.getElementById('badgeTahunAjaran').textContent = cfg.Tahun_Ajaran || '2026/2027';
+      document.getElementById('cfgNamaInstansi').value = cfg.Nama_Instansi || '';
+      document.getElementById('cfgTahunAjaran').value = cfg.Tahun_Ajaran || '';
+
+      const logoBox = document.getElementById('navLogoBox');
+      if (cfg.Logo_Base64) {
+        logoBox.innerHTML = `<img src="${cfg.Logo_Base64}" alt="Logo" class="w-full h-full object-cover" />`;
+      } else {
+        logoBox.innerHTML = `<i data-lucide="book-open" class="w-5 h-5 text-white"></i>`;
+      }
+
+      const jilidList = Array.isArray(cfg.Tingkatan_Jilid) && cfg.Tingkatan_Jilid.length
+        ? cfg.Tingkatan_Jilid
+        : ['Jilid 1', 'Jilid 2', 'Jilid 3', 'Jilid 4', 'Jilid 5', 'Jilid 6'];
+
+      const filterSel = document.getElementById('muridJilidFilter');
+      filterSel.innerHTML = '<option value="">Semua Tingkatan</option>' +
+        jilidList.map(j => `<option value="${escapeHtml(j)}">${escapeHtml(j)}</option>`).join('');
+
+      document.getElementById('m_Qurani').innerHTML =
+        jilidList.map(j => `<option value="${escapeHtml(j)}">${escapeHtml(j)}</option>`).join('');
+
+      document.getElementById('ev_TargetJilid').innerHTML =
+        jilidList.map(j => `<option value="${escapeHtml(j)}">${escapeHtml(j)}</option>`).join('');
+
+      document.getElementById('jilidChipList').innerHTML = jilidList.map(j => `
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-islamic-50 text-islamic-800 dark:bg-islamic-900/60 dark:text-islamic-200 border border-islamic-200 dark:border-islamic-700">
+          ${escapeHtml(j)}
+          <button type="button" onclick="removeJilidItem('${escapeHtml(j)}')" class="hover:text-rose-600">&times;</button>
+        </span>
+      `).join('');
+
+      lucide.createIcons();
+    }
+
+    async function loadPublicConfig() {
+      try {
+        const res = await apiCall('getPublicConfig', {});
+        if (res && (res.config || res.Nama_Instansi)) {
+          state.config = Object.assign({}, state.config, res.config || res);
+          applyConfigToUI();
+        }
+      } catch (err) {
+        applyConfigToUI();
+      }
+    }
+
+    async function handlePublicSearch(e) {
+      e.preventDefault();
+      const kw = document.getElementById('publicSearchInput').value.trim();
+      const box = document.getElementById('publicSearchResult');
+      box.innerHTML = `<div class="text-xs text-slate-500 p-3">Mencari data...</div>`;
+      try {
+        const res = await apiCall('searchMuridPublic', { keyword: kw });
+        if (!res.success) {
+          box.innerHTML = `<div class="text-xs text-rose-600 bg-rose-50 dark:bg-rose-950/40 p-3 rounded-xl">${escapeHtml(res.message)}</div>`;
+          return;
+        }
+        box.innerHTML = res.results.map(m => `
+          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-sm text-slate-900 dark:text-white">${escapeHtml(m.Nama)} <span class="text-xs font-normal text-slate-500">(${escapeHtml(m.ID)})</span></div>
+              <div class="text-xs text-slate-600 dark:text-slate-300">Kelas: ${escapeHtml(m.Kelas || '-')} &bull; Pembimbing: ${escapeHtml(m.Guru_Qurani || '-')}</div>
+            </div>
+            <span class="self-start sm:self-center px-3 py-1 rounded-full text-xs font-bold bg-islamic-100 text-islamic-800 dark:bg-islamic-900 dark:text-islamic-200">${escapeHtml(m.Qurani || '-')}</span>
+          </div>
+        `).join('');
+      } catch (err) {
+        box.innerHTML = `<div class="text-xs text-rose-600 p-3">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function selectLoginRole(role) {
+      state.role = role;
+      document.querySelectorAll('.role-tab').forEach(btn => {
+        btn.className = 'role-tab py-2 px-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700/60 transition';
+      });
+      const activeBtn = document.getElementById(`roleTab-${role}`);
+      activeBtn.className = 'role-tab py-2 px-2 rounded-lg text-xs font-bold bg-islamic-700 text-white transition';
+
+      const idLabel = document.getElementById('loginIdLabel');
+      const idInput = document.getElementById('loginIdentifier');
+      const passLabel = document.getElementById('loginPassLabel');
+      const passInput = document.getElementById('loginPassword');
+      const hint = document.getElementById('loginHint');
+
+      if (role === 'admin') {
+        idLabel.textContent = 'Username Admin';
+        idInput.placeholder = 'admin';
+        passLabel.textContent = 'Password';
+        passInput.placeholder = 'Masukkan password admin';
+        hint.textContent = 'Default awal: username "admin", password "admin123".';
+      } else if (role === 'guru') {
+        idLabel.textContent = 'ID Guru atau Nomor WA';
+        idInput.placeholder = 'GQ-001 atau 0812...';
+        passLabel.textContent = 'Password Guru';
+        passInput.placeholder = 'Masukkan password guru';
+        hint.textContent = 'Masuk menggunakan ID Guru / Nomor WA dan Password.';
+      } else {
+        idLabel.textContent = 'ID Murid';
+        idInput.placeholder = '240001';
+        passLabel.textContent = 'Password (NISN Murid)';
+        passInput.placeholder = 'Masukkan NISN murid';
+        hint.textContent = 'Wali murid masuk memakai ID Murid dan NISN sebagai password.';
+      }
+    }
+
+    async function handleLoginSubmit(e) {
+      e.preventDefault();
+      const identifier = document.getElementById('loginIdentifier').value.trim();
+      const password = document.getElementById('loginPassword').value.trim();
+      const btn = document.getElementById('btnLoginSubmit');
+      btn.disabled = true;
+
+      try {
+        const loginRes = await apiCall('loginUser', {
+          role: state.role,
+          identifier,
+          password
+        });
+        if (!loginRes.success) {
+          showToast(loginRes.message || 'Login gagal.', 'error');
+          return;
+        }
+
+        const userId = state.role === 'admin'
+          ? loginRes.user.username
+          : (state.role === 'guru' ? loginRes.user.ID_Guru : loginRes.user.ID);
+
+        state.session = {
+          role: state.role,
+          userId,
+          user: loginRes.user,
+          actorName: loginRes.user.Nama || loginRes.user.nama || loginRes.user.username || 'Pengguna'
+        };
+
+        await refreshCurrentSession();
+        document.getElementById('viewPublicLogin').classList.add('hidden');
+        document.getElementById('viewDashboard').classList.remove('hidden');
+        document.getElementById('btnLogout').classList.remove('hidden');
+        document.getElementById('btnLogout').classList.add('flex');
+        document.getElementById('btnRefreshData').classList.remove('hidden');
+        showToast(`Selamat datang, ${state.session.actorName}!`);
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function refreshCurrentSession() {
+      if (!state.session) return;
+      const res = await apiCall('getAppData', {
+        role: state.session.role,
+        userId: state.session.userId
+      });
+      if (!res.success) {
+        showToast(res.message || 'Gagal memuat data.', 'error');
+        return;
+      }
+      if (res.config) {
+        state.config = Object.assign({}, state.config, res.config);
+        applyConfigToUI();
+      }
+      state.data = {
+        murid: res.murid || [],
+        guru: res.guru || [],
+        absensi: res.absensi || [],
+        evaluasi: res.evaluasi || [],
+        riwayat: res.riwayat || [],
+        anak: res.anak || null,
+        profile: res.profile || null
+      };
+      renderDashboardByRole();
+    }
+
+    function logoutUser() {
+      state.session = null;
+      document.getElementById('viewDashboard').classList.add('hidden');
+      document.getElementById('viewPublicLogin').classList.remove('hidden');
+      document.getElementById('btnLogout').classList.add('hidden');
+      document.getElementById('btnLogout').classList.remove('flex');
+      document.getElementById('btnRefreshData').classList.add('hidden');
+      document.getElementById('loginPassword').value = '';
+    }
+
+    function renderDashboardByRole() {
+      const role = state.session.role;
+      document.getElementById('userRoleBadge').textContent = role.toUpperCase();
+      document.getElementById('userDisplayName').textContent = state.session.actorName;
+
+      const statsEl = document.getElementById('statsSummary');
+      if (role === 'admin') {
+        statsEl.innerHTML = `
+          <span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 font-semibold">Murid: ${state.data.murid.length}</span>
+          <span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 font-semibold">Guru: ${state.data.guru.length}</span>
+          <span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 font-semibold">Evaluasi: ${state.data.evaluasi.length}</span>
+        `;
+      } else if (role === 'guru') {
+        statsEl.innerHTML = `
+          <span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 font-semibold">Murid Binaan: ${state.data.murid.length}</span>
+          <span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 font-semibold">Evaluasi: ${state.data.evaluasi.length}</span>
+        `;
+      } else {
+        statsEl.innerHTML = state.data.anak
+          ? `<span class="px-2.5 py-1 rounded-lg bg-islamic-100 text-islamic-800 font-bold">Tingkat: ${escapeHtml(state.data.anak.Qurani || '-')}</span>`
+          : '';
+      }
+
+      const menus = role === 'admin'
+        ? [
+            { id: 'ringkasan', label: 'Ringkasan' },
+            { id: 'murid', label: 'Murid' },
+            { id: 'guru', label: 'Guru Qurani' },
+            { id: 'absensi', label: 'Absensi' },
+            { id: 'evaluasi', label: 'Evaluasi' },
+            { id: 'riwayat', label: 'Riwayat' },
+            { id: 'pengaturan', label: 'Pengaturan' }
+          ]
+        : (role === 'guru'
+          ? [
+              { id: 'ringkasan', label: 'Ringkasan' },
+              { id: 'murid', label: 'Murid Binaan' },
+              { id: 'absensi', label: 'Absensi' },
+              { id: 'evaluasi', label: 'Evaluasi' },
+              { id: 'riwayat', label: 'Riwayat' }
+            ]
+          : [
+              { id: 'ringkasan', label: 'Profil & Progres' },
+              { id: 'riwayat', label: 'Riwayat Jilid' }
+            ]);
+
+      const navBar = document.getElementById('menuNavBar');
+      navBar.innerHTML = menus.map(m => `
+        <button type="button" data-tab="${m.id}" onclick="switchDashTab('${m.id}')" class="dash-nav-btn px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-islamic-100">
+          ${m.label}
+        </button>
+      `).join('');
+
+      document.getElementById('muridAdminActions').classList.toggle('hidden', role !== 'admin');
+      document.getElementById('thMuridAksi').classList.toggle('hidden', role !== 'admin');
+      document.getElementById('btnClearCompletedEval').classList.toggle('hidden', role !== 'admin');
+
+      populateGuruSelects();
+      renderRingkasan();
+      renderMuridTable();
+      renderGuruTable();
+      renderAbsensiInputTable();
+      renderEvaluasiTable();
+      renderRiwayatTable();
+
+      switchDashTab('ringkasan');
+    }
+
+    function switchDashTab(tabId) {
+      document.querySelectorAll('.dash-tab').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.dash-nav-btn').forEach(btn => {
+        const active = btn.getAttribute('data-tab') === tabId;
+        btn.className = active
+          ? 'dash-nav-btn px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition bg-islamic-700 text-white'
+          : 'dash-nav-btn px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-islamic-100';
+      });
+      const target = document.getElementById(`tab-${tabId}`);
+      if (target) target.classList.remove('hidden');
+    }
+
+    function renderRingkasan() {
+      const box = document.getElementById('ringkasanContent');
+      const role = state.session.role;
+      if (role === 'wali' && state.data.anak) {
+        const a = state.data.anak;
+        box.innerHTML = `
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-2">
+            <h3 class="font-bold text-base">Data Ananda</h3>
+            <p class="text-sm font-bold text-islamic-700 dark:text-islamic-300">${escapeHtml(a.Nama)} (${escapeHtml(a.ID)})</p>
+            <p class="text-xs text-slate-600 dark:text-slate-300">Kelas: ${escapeHtml(a.Kelas || '-')} &bull; NISN: ${escapeHtml(a.NISN || '-')}</p>
+            <p class="text-xs text-slate-600 dark:text-slate-300">Guru Qurani: ${escapeHtml(a.Guru_Qurani || '-')} (${escapeHtml(a.Majelis || '-')})</p>
+          </div>
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-2">
+            <h3 class="font-bold text-base">Capaian Qurani Saat Ini</h3>
+            <p class="text-2xl font-extrabold text-islamic-700 dark:text-islamic-300">${escapeHtml(a.Qurani || '-')}</p>
+            <p class="text-xs text-slate-500">Status: ${escapeHtml(a.Status || 'Aktif')}</p>
+          </div>
+        `;
+        return;
+      }
+
+      box.innerHTML = `
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-1.5">
+          <h3 class="font-bold text-base">Informasi Sistem</h3>
+          <p class="text-xs text-slate-600 dark:text-slate-300">Instansi: <strong>${escapeHtml(state.config.Nama_Instansi)}</strong></p>
+          <p class="text-xs text-slate-600 dark:text-slate-300">Tahun Ajaran: <strong>${escapeHtml(state.config.Tahun_Ajaran)}</strong></p>
+          <p class="text-xs text-slate-600 dark:text-slate-300">Total Murid Terdata: <strong>${state.data.murid.length}</strong></p>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-1.5">
+          <h3 class="font-bold text-base">Aktivitas Evaluasi & Riwayat</h3>
+          <p class="text-xs text-slate-600 dark:text-slate-300">Antrean / Data Evaluasi: <strong>${state.data.evaluasi.length}</strong></p>
+          <p class="text-xs text-slate-600 dark:text-slate-300">Catatan Riwayat Qurani: <strong>${state.data.riwayat.length}</strong></p>
+        </div>
+      `;
+    }
+
+    function populateGuruSelects() {
+      const guruNames = state.data.guru.map(g => g.Nama).filter(Boolean);
+      if (state.session.role === 'guru' && state.session.actorName && !guruNames.includes(state.session.actorName)) {
+        guruNames.unshift(state.session.actorName);
+      }
+      const absenSel = document.getElementById('absenGuruSelect');
+      absenSel.innerHTML = guruNames.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+      if (state.session.role === 'guru') {
+        absenSel.value = state.session.actorName;
+      }
+
+      document.getElementById('m_Guru_Qurani').innerHTML =
+        '<option value="">-- Pilih Guru --</option>' +
+        guruNames.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+    }
+
+    function getFilteredMurid() {
+      const q = (document.getElementById('muridSearchInput').value || '').trim().toLowerCase();
+      const jilid = document.getElementById('muridJilidFilter').value || '';
+      return state.data.murid.filter(m => {
+        const matchJilid = !jilid || String(m.Qurani) === jilid;
+        const matchQ = !q ||
+          String(m.ID).toLowerCase().includes(q) ||
+          String(m.Nama).toLowerCase().includes(q) ||
+          String(m.NISN).toLowerCase().includes(q) ||
+          String(m.Kelas).toLowerCase().includes(q) ||
+          String(m.Guru_Qurani).toLowerCase().includes(q);
+        return matchJilid && matchQ;
+      });
+    }
+
+    function renderMuridTable() {
+      const isAdmin = state.session && state.session.role === 'admin';
+      const tbody = document.getElementById('muridTableBody');
+      const rows = getFilteredMurid();
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="${isAdmin ? 7 : 6}" class="py-4 text-center text-xs text-slate-400">Tidak ada data murid.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = rows.map(m => `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+          <td class="py-2.5 px-3 font-mono text-xs">${escapeHtml(m.ID)}</td>
+          <td class="py-2.5 px-3 font-semibold">${escapeHtml(m.Nama)}</td>
+          <td class="py-2.5 px-3">${escapeHtml(m.Kelas || '-')}</td>
+          <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-islamic-100 text-islamic-800 dark:bg-islamic-900 dark:text-islamic-200">${escapeHtml(m.Qurani || '-')}</span></td>
+          <td class="py-2.5 px-3 text-xs">${escapeHtml(m.Guru_Qurani || '-')}</td>
+          <td class="py-2.5 px-3 text-xs">${escapeHtml(m.Status || 'Aktif')}</td>
+          ${isAdmin ? `
+            <td class="py-2.5 px-3 text-right whitespace-nowrap">
+              <button onclick="openMuridModal('${escapeHtml(m.ID)}')" class="px-2 py-1 rounded-lg bg-amber-100 text-amber-800 text-xs font-semibold mr-1">Edit</button>
+              <button onclick="handleDeleteMurid('${escapeHtml(m.ID)}')" class="px-2 py-1 rounded-lg bg-rose-100 text-rose-800 text-xs font-semibold">Hapus</button>
+            </td>
+          ` : ''}
+        </tr>
+      `).join('');
+    }
+
+    function openMuridModal(idMurid = null) {
+      state.editingMurid = Boolean(idMurid);
+      document.getElementById('modalMuridTitle').textContent = idMurid ? 'Edit Data Murid' : 'Tambah Murid';
+      const found = idMurid ? state.data.murid.find(m => String(m.ID) === String(idMurid)) : null;
+
+      document.getElementById('m_ID').value = found ? found.ID : '';
+      document.getElementById('m_ID').readOnly = Boolean(found);
+      document.getElementById('m_Nama').value = found ? found.Nama : '';
+      document.getElementById('m_NISN').value = found ? found.NISN : '';
+      document.getElementById('m_Kelas').value = found ? found.Kelas : '';
+      document.getElementById('m_Qurani').value = found ? found.Qurani : (state.config.Tingkatan_Jilid[0] || 'Jilid 1');
+      document.getElementById('m_Guru_Qurani').value = found ? found.Guru_Qurani : '';
+      document.getElementById('m_Majelis').value = found ? found.Majelis : '';
+      document.getElementById('m_No_HP_Wali').value = found ? found.No_HP_Wali : '';
+      document.getElementById('m_Jenis_Kelamin').value = found && found.Jenis_Kelamin ? found.Jenis_Kelamin : 'Laki-laki';
+      document.getElementById('m_Status').value = found && found.Status ? found.Status : 'Aktif';
+
+      document.getElementById('modalMurid').classList.remove('hidden');
+    }
+
+    async function submitMuridForm(e) {
+      e.preventDefault();
+      const existing = state.editingMurid
+        ? (state.data.murid.find(m => String(m.ID) === document.getElementById('m_ID').value.trim()) || {})
+        : {};
+
+      const payload = Object.assign({}, existing, {
+        ID: document.getElementById('m_ID').value.trim(),
+        Nama: document.getElementById('m_Nama').value.trim(),
+        NISN: document.getElementById('m_NISN').value.trim(),
+        Kelas: document.getElementById('m_Kelas').value.trim(),
+        Qurani: document.getElementById('m_Qurani').value,
+        Guru_Qurani: document.getElementById('m_Guru_Qurani').value,
+        Majelis: document.getElementById('m_Majelis').value.trim(),
+        No_HP_Wali: document.getElementById('m_No_HP_Wali').value.trim(),
+        Jenis_Kelamin: document.getElementById('m_Jenis_Kelamin').value,
+        Status: document.getElementById('m_Status').value
+      });
+
+      const res = await apiCall('saveMurid', {
+        payload,
+        isEdit: state.editingMurid,
+        actorName: state.session.actorName
+      });
+      if (!res.success) return showToast(res.message, 'error');
+      showToast(res.message);
+      closeModal('modalMurid');
+      await refreshCurrentSession();
+    }
+
+    async function handleDeleteMurid(idMurid) {
+      if (!confirm(`Hapus murid dengan ID ${idMurid}?`)) return;
+      const res = await apiCall('deleteMurid', { idMurid });
+      if (!res.success) return showToast(res.message, 'error');
+      showToast(res.message);
+      await refreshCurrentSession();
+    }
+
+    function renderGuruTable() {
+      const tbody = document.getElementById('guruTableBody');
+      if (!state.data.guru.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-4 text-center text-xs text-slate-400">Belum ada data guru.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = state.data.guru.map(g => `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+          <td class="py-2.5 px-3 font-mono text-xs">${escapeHtml(g.ID_Guru)}</td>
+          <td class="py-2.5 px-3 font-semibold">${escapeHtml(g.Nama)}</td>
+          <td class="py-2.5 px-3 text-xs">${escapeHtml(g.Majelis || '-')}</td>
+          <td class="py-2.5 px-3 text-xs">${escapeHtml(g.Nomor_WA || '-')}</td>
+          <td class="py-2.5 px-3 text-xs">${escapeHtml(g.Syahadah || '-')}</td>
+          <td class="py-2.5 px-3 text-xs">${escapeHtml(g.Status || 'Aktif')}</td>
+          <td class="py-2.5 px-3 text-right">
+            <button onclick="openGuruModal('${escapeHtml(g.ID_Guru)}')" class="px-2 py-1 rounded-lg bg-amber-100 text-amber-800 text-xs font-semibold">Edit</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function openGuruModal(idGuru = null) {
+      state.editingGuru = Boolean(idGuru);
+      document.getElementById('modalGuruTitle').textContent = idGuru ? 'Edit Guru Qurani' : 'Tambah Guru Qurani';
+      const found = idGuru ? state.data.guru.find(g => String(g.ID_Guru) === String(idGuru)) : null;
+
+      document.getElementById('g_ID_Guru').value = found ? found.ID_Guru : '';
+      document.getElementById('g_ID_Guru').readOnly = Boolean(found);
+      document.getElementById('g_Nama').value = found ? found.Nama : '';
+      document.getElementById('g_Majelis').value = found ? found.Majelis : '';
+      document.getElementById('g_Nomor_WA').value = found ? found.Nomor_WA : '';
+      document.getElementById('g_Syahadah').value = found ? found.Syahadah : '';
+      document.getElementById('g_Password').value = found ? found.Password : '';
+
+      document.getElementById('modalGuru').classList.remove('hidden');
+    }
+
+    async function submitGuruForm(e) {
+      e.preventDefault();
+      const guruObj = {
+        ID_Guru: document.getElementById('g_ID_Guru').value.trim(),
+        Nama: document.getElementById('g_Nama').value.trim(),
+        Majelis: document.getElementById('g_Majelis').value.trim(),
+        Nomor_WA: document.getElementById('g_Nomor_WA').value.trim(),
+        Syahadah: document.getElementById('g_Syahadah').value.trim(),
+        Password: document.getElementById('g_Password').value.trim()
+      };
+      const res = await apiCall('saveGuru', { guruObj, isEdit: state.editingGuru });
+      if (!res.success) return showToast(res.message, 'error');
+      showToast(res.message);
+      closeModal('modalGuru');
+      await refreshCurrentSession();
+    }
+
+    function toggleAbsenPeriodeInput() {
+      const tipe = document.getElementById('absenTipeInput').value;
+      const lbl = document.getElementById('absenPeriodeLabel');
+      const inp = document.getElementById('absenPeriodeInput');
+      if (tipe === 'Harian') {
+        lbl.textContent = 'Tanggal (YYYY-MM-DD)';
+        inp.type = 'date';
+        inp.value = new Date().toISOString().slice(0, 10);
+      } else {
+        lbl.textContent = 'Bulan (YYYY-MM)';
+        inp.type = 'month';
+        inp.value = '2026-12';
+      }
+    }
+
+    function renderAbsensiInputTable() {
+      const guruName = document.getElementById('absenGuruSelect').value;
+      const list = state.data.murid.filter(m => !guruName || String(m.Guru_Qurani) === guruName);
+      const tbody = document.getElementById('absensiInputBody');
+
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-4 text-center text-xs text-slate-400">Tidak ada murid untuk guru ini.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(m => `
+        <tr data-id="${escapeHtml(m.ID)}" data-nama="${escapeHtml(m.Nama)}">
+          <td class="py-2 px-3 font-mono text-xs">${escapeHtml(m.ID)}</td>
+          <td class="py-2 px-3 font-semibold">${escapeHtml(m.Nama)}</td>
+          <td class="py-2 px-3"><input type="number" min="0" value="0" class="abs-h w-16 px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" /></td>
+          <td class="py-2 px-3"><input type="number" min="0" value="0" class="abs-s w-16 px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" /></td>
+          <td class="py-2 px-3"><input type="number" min="0" value="0" class="abs-i w-16 px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" /></td>
+          <td class="py-2 px-3"><input type="number" min="0" value="0" class="abs-a w-16 px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" /></td>
+        </tr>
+      `).join('');
+    }
+
+    async function submitAbsensiBatch() {
+      const tipeInput = document.getElementById('absenTipeInput').value;
+      const tanggalAtauBulan = document.getElementById('absenPeriodeInput').value;
+      const guruQurani = document.getElementById('absenGuruSelect').value;
+      const items = [];
+
+      document.querySelectorAll('#absensiInputBody tr[data-id]').forEach(tr => {
+        items.push({
+          ID_Murid: tr.getAttribute('data-id'),
+          Nama_Murid: tr.getAttribute('data-nama'),
+          Hadir: Number(tr.querySelector('.abs-h').value || 0),
+          Sakit: Number(tr.querySelector('.abs-s').value || 0),
+          Izin: Number(tr.querySelector('.abs-i').value || 0),
+          Alpa: Number(tr.querySelector('.abs-a').value || 0)
+        });
+      });
+
+      const res = await apiCall('saveAbsensiBatch', { tipeInput, tanggalAtauBulan, guruQurani, items });
+      if (!res.success) return showToast(res.message, 'error');
+      showToast(res.message);
+      await refreshCurrentSession();
+    }
+
+    function openEvaluasiModal() {
+      const sel = document.getElementById('ev_MuridSelect');
+      sel.innerHTML = state.data.murid.map(m =>
+        `<option value="${escapeHtml(m.ID)}">${escapeHtml(m.Nama)} (${escapeHtml(m.ID)})</option>`
+      ).join('');
+      onEvaluasiMuridChange();
+      document.getElementById('modalEvaluasi').classList.remove('hidden');
+    }
+
+    function onEvaluasiMuridChange() {
+      const idMurid = document.getElementById('ev_MuridSelect').value;
+      const m = state.data.murid.find(x => String(x.ID) === String(idMurid));
+      document.getElementById('ev_CurrentJilid').value = m ? (m.Qurani || '') : '';
+    }
+
+    async function submitEvaluasiForm(e) {
+      e.preventDefault();
+      const idMurid = document.getElementById('ev_MuridSelect').value;
+      const m = state.data.murid.find(x => String(x.ID) === String(idMurid));
+      if (!m) return;
+
+      const payload = {
+        ID_Murid: m.ID,
+        Nama_Murid: m.Nama,
+        Kelas: m.Kelas,
+        Qurani_Saat_Ini: m.Qurani,
+        Target_Jilid: document.getElementById('ev_TargetJilid').value,
+        Guru_Qurani: m.Guru_Qurani
+      };
+      const res = await apiCall('registerEvaluasi', { payload });
+      if (!res.success) return showToast(res.message, 'error');
+      showToast(res.message);
+      closeModal('modalEvaluasi');
+      await refreshCurrentSession();
+    }
+
+    function renderEvaluasiTable() {
+      const isAdmin = state.session && state.session.role === 'admin';
+      const tbody = document.getElementById('evaluasiTableBody');
+      if (!state.data.evaluasi.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-4 text-center text-xs text-slate-400">Belum ada data evaluasi.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = state.data.evaluasi.map(ev => `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+          <td class="py-2.5 px-3 font-mono text-xs">${escapeHtml(ev.ID_Tes)}</td>
+          <td class="py-2.5 px-3 font-semibold">${escapeHtml(ev.Nama_Murid)}</td>
+          <td class="py-2.5 px-3 text-xs">${escapeHtml(ev.Qurani_Saat_Ini || '-')}</td>
+          <td class="py-2.5 px-3 text-xs font-semibold text-islamic-700 dark:text-islamic-300">${escapeHtml(ev.Target_Jilid || '-')}</td>
+          <td class="py-2.5 px-3 text-xs">${escapeHtml(ev.Guru_Qurani || '-')}</td>
+          <td class="py-2.5 px-3 text-xs font-bold">${escapeHtml(ev.Status_Tes || 'Menunggu Tes')}</td>
+          <td class="py-2.5 px-3 text-right whitespace-nowrap">
+            ${isAdmin ? `
+              <button onclick="handleStatusEvaluasi('${escapeHtml(ev.ID_Tes)}', 'Lulus')" class="px-2 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-xs font-semibold mr-1">Lulus</button>
+              <button onclick="handleStatusEvaluasi('${escapeHtml(ev.ID_Tes)}', 'Mengulang')" class="px-2 py-1 rounded-lg bg-amber-100 text-amber-800 text-xs font-semibold">Mengulang</button>
+            ` : `<span class="text-xs text-slate-400">-</span>`}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function handleStatusEvaluasi(idTes, newStatus) {
+      const res = await apiCall('updateStatusEvaluasi', {
+        idTes,
+        newStatus,
+        actorName: state.session.actorName
+      });
+      if (!res.success) return showToast(res.message, 'error');
+      showToast(res.message);
+      await refreshCurrentSession();
+    }
+
+    async function handleClearCompletedEvaluasi() {
+      const res = await apiCall('clearCompletedEvaluasi', {});
+      if (!res.success) return showToast(res.message, 'error');
+      showToast(res.message);
+      await refreshCurrentSession();
+    }
+
+    function renderRiwayatTable() {
+      const tbody = document.getElementById('riwayatTableBody');
+      if (!state.data.riwayat.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-4 text-center text-xs text-slate-400">Belum ada riwayat perubahan Qurani.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = state.data.riwayat.map(r => `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+          <td class="py-2.5 px-3 text-xs whitespace-nowrap">${escapeHtml(r.Timestamp || r.Tanggal || '-')}</td>
+          <td class="py-2.5 px-3 font-mono text-xs">${escapeHtml(r.ID_Murid)}</td>
+          <td class="py-2.5 px-3 font-semibold">${escapeHtml(r.Nama_Murid)}</td>
+          <td class="py-2.5 px-3 text-xs">${escapeHtml(r.Perubahan_Dari || r.Dari || '-')}</td>
+          <td class="py-2.5 px-3 text-xs font-bold text-islamic-700 dark:text-islamic-300">${escapeHtml(r.Menjadi || r.Ke || '-')}</td>
+          <td class="py-2.5 px-3 text-xs">${escapeHtml(r.Keterangan || '-')}</td>
+          <td class="py-2.5 px-3 text-xs">${escapeHtml(r.Oleh_User || '-')}</td>
+        </tr>
+      `).join('');
+    }
+
+    function handleLogoUpload(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.uploadedLogoBase64 = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function saveSettingsForm() {
+      const namaInstansi = document.getElementById('cfgNamaInstansi').value.trim();
+      const tahunAjaran = document.getElementById('cfgTahunAjaran').value.trim();
+      const res = await apiCall('saveAppSettings', {
+        namaInstansi,
+        tahunAjaran,
+        logoBase64: state.uploadedLogoBase64
+      });
+      if (!res.success) return showToast(res.message, 'error');
+      state.uploadedLogoBase64 = null;
+      showToast(res.message);
+      await refreshCurrentSession();
+    }
+
+    async function addJilidItem() {
+      const newJilidName = document.getElementById('newJilidInput').value.trim();
+      if (!newJilidName) return;
+      const res = await apiCall('addCustomJilid', { newJilidName });
+      if (!res.success) return showToast(res.message, 'error');
+      document.getElementById('newJilidInput').value = '';
+      showToast(res.message);
+      await refreshCurrentSession();
+    }
+
+    async function removeJilidItem(jilidName) {
+      const res = await apiCall('removeCustomJilid', { jilidName });
+      if (!res.success) return showToast(res.message, 'error');
+      showToast(res.message);
+      await refreshCurrentSession();
+    }
+
+    async function openSpreadsheetLink() {
+      const res = await apiCall('getSpreadsheetUrl', {});
+      if (res.success && res.url) {
+        window.open(res.url, '_blank');
+      } else {
+        showToast(res.message || 'URL Spreadsheet tidak tersedia.', 'error');
+      }
+    }
+
+    function exportMuridExcel() {
+      const rows = getFilteredMurid().map(m => ({
+        ID: m.ID,
+        Nama: m.Nama,
+        NISN: m.NISN,
+        Kelas: m.Kelas,
+        Qurani: m.Qurani,
+        Guru_Qurani: m.Guru_Qurani,
+        Status: m.Status
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Murid');
+      XLSX.writeFile(wb, 'Data_Murid_IQ.xlsx');
+    }
+
+    function exportMuridPDF() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      doc.text('Data Murid Qurani - ' + (state.config.Nama_Instansi || 'SDIT Darussalam Makassar'), 14, 15);
+      const body = getFilteredMurid().map(m => [m.ID, m.Nama, m.Kelas || '-', m.Qurani || '-', m.Guru_Qurani || '-']);
+      doc.autoTable({
+        startY: 22,
+        head: [['ID', 'Nama', 'Kelas', 'Qurani', 'Guru Qurani']],
+        body
+      });
+      doc.save('Data_Murid_IQ.pdf');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function toggleDarkMode() {
+      document.documentElement.classList.toggle('dark');
+      const isDark = document.documentElement.classList.contains('dark');
+      document.getElementById('iconTheme').setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+      lucide.createIcons();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      selectLoginRole('admin');
+      loadPublicConfig();
+    });
+  </script>
+</body>
+</html>
