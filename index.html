@@ -2272,18 +2272,48 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      setupPwaSupport();
-      document.getElementById('absenPeriodeInput').value = new Date().toISOString().slice(0, 10);
-      lucide.createIcons();
-      selectLoginRole('admin');
-      applyConfigToUI();
+    function setupPwaSupport() {
+      try {
+       const iconSvg = encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#0B4F32"/><text x="96" y="114" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-weight="800" font-size="68">IQ</text></svg>');
+       const iconUrl = `data:image/svg+xml;charset=utf-8,${iconSvg}`;
+       const manifestObj = {
+       name: 'IQ - Informasi Qurani',
+       short_name: 'IQ Qurani',
+       description: 'Sistem Informasi Perkembangan Qurani SDIT Darussalam Makassar',
+       start_url: './',
+       display: 'standalone',
+       background_color: '#f4f7f5',
+       theme_color: '#0B4F32',
+       icons: [
+         { src: iconUrl, sizes: '192x192', type: 'image/svg+xml' },
+        { src: iconUrl, sizes: '512x512', type: 'image/svg+xml' }
+      ]
+    };
+    const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+    const manifestUrl = URL.createObjectURL(manifestBlob);
+    const linkEl = document.createElement('link');
+    linkEl.rel = 'manifest';
+    linkEl.href = manifestUrl;
+    document.head.appendChild(linkEl);
+   } catch (e) {}
 
-      if (loadSessionFromStorage() && state.session) {
-        showDashboardView();
-        refreshCurrentSession(true).catch(() => {});
-      } else {
-        loadPublicConfig();
-      }
+   window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    state.deferredPwaPrompt = e;
+    document.getElementById('btnInstallPwaHome').classList.remove('hidden');
+    document.getElementById('btnInstallPwaHome').classList.add('inline-flex');
+    document.getElementById('btnInstallPwaDash').classList.remove('hidden');
+    document.getElementById('btnInstallPwaDash').classList.add('inline-flex');
+  });
+
+   window.addEventListener('appinstalled', () => {
+    state.deferredPwaPrompt = null;
+    document.getElementById('btnInstallPwaHome').classList.add('hidden');
+    document.getElementById('btnInstallPwaDash').classList.add('hidden');
+    showToast('Aplikasi IQ Qurani berhasil diinstal.');
+  });
+}
+
     });
   </script>
 </body>
