@@ -1,4 +1,4 @@
-const CACHE_NAME = 'iq-qurani-shell-v2';
+const CACHE_NAME = 'iq-qurani-shell-v3';
 const STATIC_ASSETS = [
   './',
   './index.html',
