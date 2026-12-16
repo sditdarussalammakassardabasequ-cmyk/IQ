@@ -3958,11 +3958,3 @@
   </script>
 </body>
 </html>
-```[cite: 2]
-
-Ringkasan perubahan yang sudah diterapkan:
-* **Terhubung ke Google Spreadsheet lewat REST API:** Semua panggilan `google.script.run` diganti `apiGet` dan `apiPost` (`fetch`) ke URL Web App `/exec` Apps Script kamu, yang membaca/menulis langsung ke Spreadsheet[cite: 1, 2].
-* **Cache RAM + localStorage:** Konfigurasi publik dan hasil query/data sesi disimpan di `RAM_CACHE` (`Map`) dengan TTL dan di-invalidate otomatis setiap ada mutasi data, sementara branding/konfigurasi juga di-*hydrate* dari `localStorage` agar tampilan awal muncul lebih cepat[cite: 2].
-* **PWA siap di-install:** `manifest.json`, `sw.js`, dan registrasi Service Worker + meta PWA sudah terpasang tanpa mengubah alur, tampilan, maupun fitur yang ada[cite: 2].
-
-Silakan coba pasang `API_URL`-nya dan tes di browser/HP; kalau ada kendala saat deployment atau pengujian, kabari saja!
